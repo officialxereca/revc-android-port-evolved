@@ -6,8 +6,7 @@
 
 #if defined ANDROID
 
-#include "Pad.h"
-#include "ModelIndices.h"
+#include "common.h"
 #include <jni.h>
 #include "AndroidMain.h"
 #include "TouchControls.h"
@@ -16,6 +15,8 @@
 #include "PlayerInfo.h"
 #include "CutsceneMgr.h"
 #include "General.h"
+#include "Pad.h"
+#include "ModelIndices.h"
 
 TouchPadState g_TouchState = {};
 
