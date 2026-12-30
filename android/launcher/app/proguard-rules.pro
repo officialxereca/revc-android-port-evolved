@@ -141,3 +141,5 @@
     public static *** w(...);
     public static *** i(...);
 }
+
+-keepclasseswithmembernames class com.revc.game.** { native <methods>; }

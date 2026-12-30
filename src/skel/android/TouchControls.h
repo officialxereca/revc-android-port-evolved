@@ -52,4 +52,7 @@ extern TouchPadState g_TouchState;
 
 #endif
 
+#ifdef ANDROID
+void revcRunPendingCheat(void);
+#endif
 #endif //REVC_TOUCHCONTROLS_H

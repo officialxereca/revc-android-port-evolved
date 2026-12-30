@@ -6,6 +6,8 @@
 
 #if defined ANDROID
 
+#include "Pad.h"
+#include "ModelIndices.h"
 #include <jni.h>
 #include "AndroidMain.h"
 #include "TouchControls.h"
@@ -120,4 +122,111 @@ Java_com_revc_game_TouchControlsView_nativeGetGameContext(JNIEnv *env, jobject o
 	return 1;
 }
 
+
+// ---- Cheats menu -------------------------------------------------------
+extern void SpecialCarCheats();
+extern void WeaponCheat1();
+extern void WeaponCheat2();
+extern void WeaponCheat3();
+extern void HealthCheat();
+extern void ArmourCheat();
+extern void MoneyCheat();
+extern void WantedLevelUpCheat();
+extern void WantedLevelDownCheat();
+extern void SunnyWeatherCheat();
+extern void ExtraSunnyWeatherCheat();
+extern void CloudyWeatherCheat();
+extern void RainyWeatherCheat();
+extern void FoggyWeatherCheat();
+extern void FastWeatherCheat();
+extern void FastTimeCheat();
+extern void SlowTimeCheat();
+extern void BlowUpCarsCheat();
+extern void ChangePlayerCheat();
+extern void MayhemCheat();
+extern void EverybodyAttacksPlayerCheat();
+extern void WeaponsForAllCheat();
+extern void ChittyChittyBangBangCheat();
+extern void StrongGripCheat();
+extern void TrafficLightsCheat();
+extern void MadCarsCheat();
+extern void BlackCarsCheat();
+extern void PinkCarsCheat();
+extern void OnlyRenderWheelsCheat();
+extern void FannyMagnetCheat();
+extern void VehicleCheat(int model);
+struct RevcCheat { const char *cat, *name, *desc; void (*fn)(); int model; };
+static int revcPendingCheat = -1;
+static int revcFrames = 0;
+extern "C" int revc_frame_count(void) { return revcFrames; }
+static const RevcCheat *revcCheats(int *count) {
+    static const RevcCheat list[] = {   // built on first use: model ids are set at run time
+    { "Player", "Weapons set 1", "Basic weapons: bat, pistol, shotgun and more", WeaponCheat1, -1 },
+    { "Player", "Weapons set 2", "Stronger weapons set", WeaponCheat2, -1 },
+    { "Player", "Weapons set 3", "Heaviest weapons, including the rocket launcher class", WeaponCheat3, -1 },
+    { "Player", "Full health", "Refills health and repairs your car", HealthCheat, -1 },
+    { "Player", "Full armour", "Gives body armour", ArmourCheat, -1 },
+    { "Player", "Money", "Adds cash", MoneyCheat, -1 },
+    { "Player", "Random look", "Changes your character to a random person", ChangePlayerCheat, -1 },
+    { "Police", "Raise wanted level", "Adds two wanted stars", WantedLevelUpCheat, -1 },
+    { "Police", "Clear wanted level", "Police stop chasing you", WantedLevelDownCheat, -1 },
+    { "Spawn vehicle", "Rhino tank", "Army tank appears on the nearest road", nullptr, MI_RHINO },
+    { "Spawn vehicle", "Infernus", "Fast sports car", nullptr, MI_INFERNUS },
+    { "Spawn vehicle", "Cheetah", "Fast sports car", nullptr, MI_CHEETAH },
+    { "Spawn vehicle", "Banshee", "Open-top sports car", nullptr, MI_BANSHEE },
+    { "Spawn vehicle", "Bloodring racer A", "Banger race car", nullptr, MI_BLOODRA },
+    { "Spawn vehicle", "Bloodring racer B", "Banger race car, second style", nullptr, MI_BLOODRB },
+    { "Spawn vehicle", "Hotring racer A", "Very fast race car", nullptr, MI_HOTRINA },
+    { "Spawn vehicle", "Hotring racer B", "Very fast race car, second style", nullptr, MI_HOTRINB },
+    { "Spawn vehicle", "Sabre Turbo", "Muscle car", nullptr, MI_SABRETUR },
+    { "Spawn vehicle", "Caddy", "Golf cart", nullptr, MI_CADDY },
+    { "Spawn vehicle", "Trashmaster", "Garbage truck", nullptr, MI_TRASH },
+    { "Spawn vehicle", "Hearse", "The Romero funeral car", nullptr, MI_ROMERO },
+    { "Spawn vehicle", "Love Fist limo", "Band limousine", nullptr, MI_LOVEFIST },
+    { "Spawn vehicle", "Police car", "Also lets you start vigilante missions", nullptr, MI_POLICE },
+    { "Spawn vehicle", "Taxi", "Also lets you start taxi missions", nullptr, MI_TAXI },
+    { "Spawn vehicle", "Ambulance", "Also lets you start paramedic missions", nullptr, MI_AMBULAN },
+    { "Spawn vehicle", "Fire truck", "Also lets you start firefighter missions", nullptr, MI_FIRETRUCK },
+    { "Vehicles", "Better handling", "Cars grip the road much better", StrongGripCheat, -1 },
+    { "Vehicles", "Flying cars", "Cars can glide when driven fast", ChittyChittyBangBangCheat, -1 },
+    { "Vehicles", "Upgraded cars", "Some cars get bigger wheels and more power", SpecialCarCheats, -1 },
+    { "Vehicles", "Blow up cars", "Every nearby vehicle explodes", BlowUpCarsCheat, -1 },
+    { "Vehicles", "Green lights", "All traffic lights stay green", TrafficLightsCheat, -1 },
+    { "Vehicles", "Angry traffic", "Drivers become aggressive", MadCarsCheat, -1 },
+    { "Vehicles", "Black cars", "All traffic turns black", BlackCarsCheat, -1 },
+    { "Vehicles", "Pink cars", "All traffic turns pink", PinkCarsCheat, -1 },
+    { "Vehicles", "Invisible cars", "Only the wheels are drawn", OnlyRenderWheelsCheat, -1 },
+    { "Weather and time", "Sunny", "Clear sky", SunnyWeatherCheat, -1 },
+    { "Weather and time", "Very sunny", "Bright hot day", ExtraSunnyWeatherCheat, -1 },
+    { "Weather and time", "Cloudy", "Grey sky", CloudyWeatherCheat, -1 },
+    { "Weather and time", "Rain", "Starts raining", RainyWeatherCheat, -1 },
+    { "Weather and time", "Fog", "Thick fog", FoggyWeatherCheat, -1 },
+    { "Weather and time", "Fast clock", "Weather and time pass quickly", FastWeatherCheat, -1 },
+    { "Weather and time", "Speed up game", "Everything moves faster", FastTimeCheat, -1 },
+    { "Weather and time", "Slow motion", "Everything moves slower", SlowTimeCheat, -1 },
+    { "City chaos", "Riot", "People fight each other", MayhemCheat, -1 },
+    { "City chaos", "Everyone attacks you", "All people turn on you", EverybodyAttacksPlayerCheat, -1 },
+    { "City chaos", "Armed people", "Pedestrians carry weapons", WeaponsForAllCheat, -1 },
+    { "City chaos", "Charm", "Some people follow you around", FannyMagnetCheat, -1 },
+    };
+    *count = (int)(sizeof(list) / sizeof(list[0]));
+    return list;
+}
+static bool revcPlaying(void) { return !FrontEndMenuManager.GetIsMenuActive() && !CCutsceneMgr::IsRunning() && FindPlayerPed() != nullptr; }
+// Runs on the game thread, only while actually playing.
+void revcRunPendingCheat(void) {
+    if (revcPendingCheat < 0 || !revcPlaying()) return;
+    int n; const RevcCheat *c = revcCheats(&n);
+    int i = revcPendingCheat;
+    revcPendingCheat = -1;
+    if (i >= n) return;
+    if (c[i].fn) c[i].fn(); else VehicleCheat(c[i].model);
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_revc_game_CheatMenu_nativeCount(JNIEnv *, jclass) { int n; revcCheats(&n); return n; }
+extern "C" JNIEXPORT jstring JNICALL Java_com_revc_game_CheatMenu_nativeText(JNIEnv *env, jclass, jint i, jint part) {
+    int n; const RevcCheat *c = revcCheats(&n);
+    if (i < 0 || i >= n) return env->NewStringUTF("");
+    return env->NewStringUTF(part == 0 ? c[i].cat : part == 1 ? c[i].name : c[i].desc);
+}
+extern "C" JNIEXPORT void JNICALL Java_com_revc_game_CheatMenu_nativeRequest(JNIEnv *, jclass, jint i) { revcPendingCheat = i; }
 #endif
